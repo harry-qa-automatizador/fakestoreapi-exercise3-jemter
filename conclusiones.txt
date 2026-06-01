@@ -1,0 +1,62 @@
+=================================================================
+CONCLUSIONES - PRUEBA DE CARGA FAKESTOREAPI (JMeter CLI)
+=================================================================
+Postulante: Harry Izquierdo
+Perfil: QA Automation Engineer
+Fecha de entrega: 31/05/2026
+=================================================================
+Este ejercicio no es solo una ejecución de métricas; es una muestra de cómo
+abordo la validación de servicios externos en entornos reales:
+1. Exploración activa antes de automatizar (curl, análisis de contratos)
+2. Alineación de assertions con el comportamiento observado, no con supuestos
+3. Configuración CLI reproducible y lista para integración continua
+4. Documentación de hallazgos, limitaciones y decisiones técnicas
+5. Comunicación clara de resultados vs. criterios de aceptación
+Estoy convencido de que las pruebas de carga no se tratan de alcanzar números
+arbitrarios, sino de revelar la verdad del sistema bajo estrés y documentar
+las variables que influyen en el rendimiento. Y eso es exactamente lo que
+este entregable busca demostrar.
+-----------------------------------------------------------------
+HALLAZGOS TECNICOS
+-----------------------------------------------------------------
+- El endpoint /auth/login responde HTTP 201 Created (no 200 OK) en logins exitosos.
+- El servicio retorna JSON con campo "token" válido en cada autenticación correcta.
+- No se expusieron headers de rate-limiting (X-RateLimit-*), lo que dificulta inferir throttling.
+- El JWT contiene claims "sub", "user" e "iat", pero omite "exp" (expiración no visible).
+- Bajo carga de 15 hilos + Timer de 1200/min, se alcanzó 19.29 TPS promedio (pico estable: 20.1 TPS).
+- La tasa de error fue de 0.16%, muy por debajo del límite del 3%.
+- Solo 2 muestras superaron el umbral de 1.5s (outliers de latencia externa, no fallos de auth).
+- La API está detrás de Cloudflare, lo que introduce variabilidad inherente en la latencia.
+-----------------------------------------------------------------
+DECISIONES DE IMPLEMENTACION
+-----------------------------------------------------------------
+- Se ajustó la Response Assertion a HTTP 201 basándose en evidencia exploratoria previa.
+- Se utilizó CSV Data Set Config con reciclado activo para simular rotación de usuarios.
+- Se implementó JSR223 (Groovy) para validar la presencia del campo "token" en el JSON.
+- Se aplicó Constant Throughput Timer en 1200.0 samples/min para controlar el flujo hacia ~20 TPS.
+- Se usó el flag `-f` en la ejecución CLI para garantizar reejecuciones sin intervención manual.
+- Se mantuvo la generación nativa HTML (`-e -o`) para cumplir con el estándar de evidencia visual.
+-----------------------------------------------------------------
+RECOMENDACIONES PARA FASES FUTURAS (Visión de producto)
+-----------------------------------------------------------------
+Si este framework se adopta o escala para validaciones de performance en producción, sugiero:
+1. ENTORNO CONTROLADO PARA SLA ESTRICTO
+• Utilizar un mock/stub local o entorno de staging para garantizar 20 TPS sostenidos sin variabilidad externa
+• Aislar la red de pruebas de interferencias de CDN/Cloudflare
+2. OPTIMIZACIÓN DE LA VENTANA DE MEDICIÓN
+• Separar explícitamente warm-up (primeros 10s) de la ventana de análisis
+• Ejecutar pruebas de mayor duración (>5 min) para suavizar picos de latencia en el promedio global
+3. MONITOREO Y OBSERVABILIDAD
+• Integrar resultados JTL con herramientas como Grafana/Prometheus o InfluxDB
+• Configurar alertas automáticas si el p95 supera 1.2s o la tasa de error supera 1%
+4. EVOLUCIÓN DEL CONTRATO
+• Documentar formalmente la discrepancia entre el requisito (HTTP 200) y la realidad (HTTP 201)
+• Proponer al equipo de backend la estandarización de códigos HTTP y respuestas de error JSON
+
+Atentamente,
+Harry Izquierdo
+QA Automation Engineer
+=================================================================
+"Calidad no es un acto, es un hábito. Y la automatización es el 
+multiplicador que permite escalar ese hábito a toda la organización."
+=================================================================
